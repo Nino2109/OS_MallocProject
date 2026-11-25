@@ -24,6 +24,9 @@ typedef struct {
 //calcolo del livello necessario, ret LIVELLO se ok, -1 altrimenti
 int32_t buddy_level_for_size(const buddy_t *bud, size_t size);
 
+//splitta il nodo fino al target, ret idx del nodo target, 0 altrimetni
+uint32_t buddy_split_down(buddy_t* bud, uint32_t node, uint32_t target_level);
+
 //Cerca nodo libero e intero al livello 'level', ret idx, 0 se no 
 uint32_t buddy_find_free_node(const buddy_t* bud, uint32_t level);
 

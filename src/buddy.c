@@ -36,6 +36,24 @@ uint32_t buddy_find_free_node(const buddy_t* bud, uint32_t level){
 }
 
 
+uint32_t buddy_split_down(buddy_t* bud, uint32_t node, uint32_t target_level){
+    assert(bud!=NULL);
+    assert(target_level <= bud->num_levels);
+    assert(!bitmap_is_set(&bud->split_bits, node));
+    assert(!bitmap_is_set(&bud->alloc_bits, node));
+    assert(node!=0);
+    assert(buddy_level(node) <= target_level);
+
+    uint32_t level = buddy_level(node);
+    assert(level <= target_level);
+    while(level<target_level){
+        bitmap_set(&bud->split_bits, node);
+        node = 2*node;
+        level++;
+    }
+    return node;
+}
+
 
 //ret 0=ok; -1 = param incoerenti o buffer troppo piccolo
 int buddy_init(buddy_t* bud, uint8_t* buffer, size_t buffer_size, uint8_t* memory, size_t memory_size, uint32_t num_levels){

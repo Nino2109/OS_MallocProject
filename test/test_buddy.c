@@ -19,6 +19,59 @@ static void fresh_buddy(buddy_t *bud){
     assert(ret == 0);
 }
 
+static void test_buddy_split_down(void){
+    static buddy_t bud;
+    //caso 1: dalla radice al livello 3
+    fresh_buddy(&bud);
+    assert(buddy_split_down(&bud, 1, 3) == 8);
+    assert(bitmap_is_set(&bud.split_bits,1));
+    assert(bitmap_is_set(&bud.split_bits,2));
+    assert(bitmap_is_set(&bud.split_bits,4));
+
+    assert(!bitmap_is_set(&bud.split_bits,8));
+    assert(!bitmap_is_set(&bud.split_bits,3));
+    assert(!bitmap_is_set(&bud.split_bits,5));
+    assert(!bitmap_is_set(&bud.split_bits,9));
+
+    for(uint32_t i=0; i<NUM_BITS; i++){
+        assert(!bitmap_is_set(&bud.alloc_bits, i));
+    }
+
+    //caso 2: i fratelli indietro sono liberi e interi
+    assert(buddy_find_free_node(&bud, 0)==0);
+    assert(buddy_find_free_node(&bud, 1)==3);
+    assert(buddy_find_free_node(&bud, 2)==5);
+    assert(buddy_find_free_node(&bud, 3)==8);
+
+    //caso 3: gia al livello target, non cambiano bit
+    fresh_buddy(&bud);
+    assert(buddy_split_down(&bud, 1,0)==1);
+    for(uint32_t i=0;i<NUM_BITS;i++){
+        assert(!bitmap_is_set(&bud.split_bits, i));
+        assert(!bitmap_is_set(&bud.alloc_bits, i));
+    }
+
+    //caso 4: partenza da un nodo non radice
+    fresh_buddy(&bud);
+    bitmap_is_set(&bud.split_bits, 1);
+    assert(buddy_split_down(&bud, 3,3)==12);
+    assert(bitmap_is_set(&bud.split_bits,3));
+    assert(bitmap_is_set(&bud.split_bits,6));
+    assert(!bitmap_is_set(&bud.split_bits,12));
+    assert(!bitmap_is_set(&bud.split_bits,2));
+
+    //caso 5: fino alle foglie
+    fresh_buddy(&bud);
+    assert(buddy_split_down(&bud, 1, BUDDY_NUM_LEVELS)==(1u <<BUDDY_NUM_LEVELS));
+    uint32_t n_split = 0;
+    for(uint32_t i=0; i<NUM_BITS;i++){
+        if(bitmap_is_set(&bud.split_bits,i)) n_split++;
+    }
+    assert(n_split == BUDDY_NUM_LEVELS);
+
+    printf("test_buddy_split_down OK\n");
+}
+
 static void test_buddy_find_free_node(void){
     static buddy_t bud;
 
@@ -210,6 +263,7 @@ int main(void){
     test_buddy_init_fail();
     test_buddy_level_for_size();
     test_buddy_find_free_node();
+    test_buddy_split_down();
 
     printf("Tutti i test del buddy OK\n");
     return 0;
