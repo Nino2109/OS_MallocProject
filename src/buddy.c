@@ -2,6 +2,23 @@
 #include "buddy.h"
 #include "bitmap.h"
 
+void *buddy_alloc(buddy_t *bud, size_t size){
+    assert(bud!=NULL);
+    int32_t level = buddy_level_for_size(bud, size);
+    if (level<0) return NULL;
+    uint32_t node = 0;
+    for(int32_t l = level; l>=0;l--){
+        node = buddy_find_free_node(bud, l);
+        if(node!=0) break;
+    }
+    if (node==0) return NULL;
+    node = buddy_split_down(bud, node, level);
+    bitmap_set(bud->alloc_bits, node);
+    uint8_t *blocco = bud->memory_pool + buddy_node_offset(bud,node);
+    memcpy(blocco, &nodo, sizeof(nodo));
+    ret blocco;
+}
+
 
 int32_t buddy_level_for_size(const buddy_t* bud, size_t size){
     if(size==0 || size>bud->memory_size -BUDDY_HEADER_SIZE) return -1;
