@@ -19,6 +19,34 @@ static void fresh_buddy(buddy_t *bud){
     assert(ret == 0);
 }
 
+static void test_buddy_alloc(void){
+    static buddy_t bud;
+    
+    fresh_buddy(&bud);
+
+    uint8_t* p = buddy_alloc(&bud, 100);
+    assert(p!=NULL);
+    uint32_t nodo_atteso = 1u<<13;
+    uint8_t* blocco = bud.memory_pool + buddy_node_offset(&bud, nodo_atteso);
+    assert(p==blocco + BUDDY_HEADER_SIZE);
+    assert(bitmap_is_set(&bud.alloc_bits, nodo_atteso));
+    assert(!bitmap_is_set(&bud.split_bits, nodo_atteso));
+    //catena antenati spezzata fino a padre nodo_attesto
+    uint32_t a = nodo_atteso;
+    while(a>1){
+        a=buddy_parent(a);
+        assert(bitmap_is_set(&bud.split_bits, a));
+    }
+    uint32_t letto;
+    memcpy(&letto, p-BUDDY_HEADER_SIZE, sizeof(letto));
+    assert(letto==nodo_atteso);
+    memset(p,0xAA,100);
+
+
+
+    printf("test_buddy_alloc OK\n");
+}
+
 static void test_buddy_split_down(void){
     static buddy_t bud;
     //caso 1: dalla radice al livello 3
@@ -264,6 +292,7 @@ int main(void){
     test_buddy_level_for_size();
     test_buddy_find_free_node();
     test_buddy_split_down();
+    test_buddy_alloc();
 
     printf("Tutti i test del buddy OK\n");
     return 0;

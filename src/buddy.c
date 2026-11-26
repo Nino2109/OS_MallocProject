@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <string.h>
 #include "buddy.h"
 #include "bitmap.h"
 
@@ -13,10 +14,10 @@ void *buddy_alloc(buddy_t *bud, size_t size){
     }
     if (node==0) return NULL;
     node = buddy_split_down(bud, node, level);
-    bitmap_set(bud->alloc_bits, node);
+    bitmap_set(&bud->alloc_bits, node);
     uint8_t *blocco = bud->memory_pool + buddy_node_offset(bud,node);
-    memcpy(blocco, &nodo, sizeof(nodo));
-    ret blocco;
+    memcpy(blocco, &node, sizeof(node)); //ci sono ancora 4 byte non inizializzati
+    return blocco + BUDDY_HEADER_SIZE;
 }
 
 

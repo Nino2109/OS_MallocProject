@@ -21,6 +21,7 @@ typedef struct {
     uint32_t num_levels; //numero di livelli della struttura
 } buddy_t;
 
+//ritorna puntatore a size bytes utilizzabili; null altrimenti
 void *buddy_alloc(buddy_t *bud, size_t size);
 
 //calcolo del livello necessario, ret LIVELLO se ok, -1 altrimenti
