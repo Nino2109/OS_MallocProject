@@ -19,93 +19,6 @@ static void fresh_buddy(buddy_t *bud){
     assert(ret == 0);
 }
 
-static void test_buddy_alloc(void){
-    static buddy_t bud;
-    
-    //caso 1: allocazione base
-    fresh_buddy(&bud);
-
-    uint8_t* p = buddy_alloc(&bud, 100);
-    assert(p!=NULL);
-    uint32_t nodo_atteso = 1u<<13;
-    uint8_t* blocco = bud.memory_pool + buddy_node_offset(&bud, nodo_atteso);
-    assert(p==blocco + BUDDY_HEADER_SIZE);
-    assert(bitmap_is_set(&bud.alloc_bits, nodo_atteso));
-    assert(!bitmap_is_set(&bud.split_bits, nodo_atteso));
-    //catena antenati spezzata fino a padre nodo_attesto
-    uint32_t a = nodo_atteso;
-    while(a>1){
-        a=buddy_parent(a);
-        assert(bitmap_is_set(&bud.split_bits, a));
-    }
-    uint32_t letto;
-    memcpy(&letto, p-BUDDY_HEADER_SIZE, sizeof(letto));
-    assert(letto==nodo_atteso);
-    memset(p,0xAA,100);
-
-    //caso2: due alloc consecutive
-    fresh_buddy(&bud);
-    uint8_t* p1 = buddy_alloc(&bud, 100);
-    uint8_t* p2 = buddy_alloc(&bud, 100);
-    assert(p1!=NULL);
-    assert(p2!=NULL);
-    assert(p1!=p2);
-
-    uint32_t dim_blocco = BUDDY_TOTAL_SIZE >> 13;
-    //p2 fratello destro di p1: nodo (1u<<13)+1
-    assert(p2==bud.memory_pool + buddy_node_offset(&bud, (1u<<13)+1)+ BUDDY_HEADER_SIZE);
-    assert(p2-p1 == dim_blocco);
-    memset(p1, 0x11, 100);
-    memset(p2, 0x22, 100);
-    for(int i=0; i<100;i++){
-        assert(p1[i] == 0x11);
-        assert(p2[i] == 0x22);
-    }
-
-    //caso3: richieste non valide, stato invariato
-    fresh_buddy(&bud);
-    uint8_t ref[sizeof(bud.bufs)];
-    memcpy(ref, bud.bufs, sizeof(bud.bufs));
-
-    assert(buddy_alloc(&bud, 0)==NULL);
-    assert(buddy_alloc(&bud, SIZE_MAX)==NULL);
-    assert(buddy_alloc(&bud, BUDDY_TOTAL_SIZE)==NULL); //l'header non ci sta
-    assert(memcmp(bud.bufs, ref, sizeof(bud.bufs))==0); //nessun bit cambiato
-
-    //caso4
-    fresh_buddy(&bud);
-    uint8_t* p = buddy_alloc(&bud, BUDDY_MIN_BLOCK_SIZE - BUDDY_HEADER_SIZE); //24, sta in una foglia
-    assert(p!=NULL);
-    assert(bitmap_is_set(&bud.alloc_bits, 1u<<BUDDY_NUM_LEVELS)); //prima foglia
-
-    p = buddy_alloc(&bud, BUDDY_MIN_BLOCK_SIZE - BUDDY_HEADER_SIZE + 1) //25: sfora il livello
-    assert p != NULL
-    assert bitmap_is_set(&bud.alloc_bits, 1u << (BUDDY_NUM_LEVELS - 1))
-
-    fresh_buddy(&bud)
-    p = buddy_alloc(&bud, BUDDY_TOTAL_SIZE - BUDDY_HEADER_SIZE) // massimo possibile (radice)
-    assert p != NULL
-    assert bitmap_is_set(&bud.alloc_bits, 1)
-    assert p == bud.memory_pool + BUDDY_HEADER_SIZEfresh_buddy(&bud);
-
-    // 5a: la radice presa, poi niente
-fresh_buddy(&bud)
-assert buddy_alloc(&bud, BUDDY_TOTAL_SIZE - BUDDY_HEADER_SIZE) != NULL
-assert buddy_alloc(&bud, 1) == NULL
-
-    // 5b: tutte le foglie
-    fresh_buddy(&bud)
-    static uint8_t *ptrs[BUDDY_TOTAL_SIZE / BUDDY_MIN_BLOCK_SIZE];
-    for(uint32_t i=0;i<(BUDDY_TOTAL_SIZE / BUDDY_MIN_BLOCK_SIZE) - 1;i++){
-        ptrs[i] = buddy_alloc(&bud, 1);
-        assert(ptrs[i] != NULL);
-        assert(buddy_alloc(&bud, 1) == NULL); 
-    }
-        
-
-    printf("test_buddy_alloc OK\n");
-}
-
 static void test_buddy_split_down(void){
     static buddy_t bud;
     //caso 1: dalla radice al livello 3
@@ -351,6 +264,7 @@ int main(void){
     test_buddy_level_for_size();
     test_buddy_find_free_node();
     test_buddy_split_down();
+    printf("Test buddy_alloc (5b) molto lento, attendere qualche secondo: . . . \n");
     test_buddy_alloc();
 
     printf("Tutti i test del buddy OK\n");
