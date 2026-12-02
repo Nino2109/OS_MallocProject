@@ -24,6 +24,8 @@ typedef struct {
 //ritorna puntatore a size bytes utilizzabili; null altrimenti
 void *buddy_alloc(buddy_t *bud, size_t size);
 
+void buddy_free(buddy_t *bud, void* ptr);
+
 //calcolo del livello necessario, ret LIVELLO se ok, -1 altrimenti
 int32_t buddy_level_for_size(const buddy_t *bud, size_t size);
 

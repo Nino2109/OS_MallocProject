@@ -20,6 +20,33 @@ void *buddy_alloc(buddy_t *bud, size_t size){
     return blocco + BUDDY_HEADER_SIZE;
 }
 
+void buddy_free(buddy_t *bud, void* ptr){
+    assert(bud!=NULL);
+    uint8_t* p = (uint8_t*) ptr;
+    if(p==NULL) return;
+    if(p < bud->memory_pool+BUDDY_HEADER_SIZE) return;
+    if(p >= bud->memory_pool + bud->memory_size) return;
+    uint8_t* blocco = p - BUDDY_HEADER_SIZE; 
+    uint32_t node;
+    memcpy(&node, blocco, sizeof(node));
+    if(node < 1) return;
+    uint32_t last_node = ((1u << (bud->num_levels +1)) -1);
+    if(node > LAST_NODE) return;
+    if(!bitmap_is_set(&bud->alloc_bits, node)) return;
+    if(bud->memory_pool + buddy_node_offset(bud, node)!=blocco) return;
+    bitmap_clear(&bud->alloc_bits, node);
+    while(node!=1){
+        uint32_t sib = buddy_sibling(node);
+        if(bitmap_is_set(&bud.alloc_bits, sib) || bitmap_is_set(&bud.split_bits, sib)){
+            break;
+        }
+        uint32_t parent = buddy_parent(node);
+        bitmap_clear(&bud.split_bits, parent);
+        node = parent;
+    }
+    return;
+}
+
 
 int32_t buddy_level_for_size(const buddy_t* bud, size_t size){
     if(size==0 || size>bud->memory_size -BUDDY_HEADER_SIZE) return -1;
