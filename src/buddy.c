@@ -31,17 +31,17 @@ void buddy_free(buddy_t *bud, void* ptr){
     memcpy(&node, blocco, sizeof(node));
     if(node < 1) return;
     uint32_t last_node = ((1u << (bud->num_levels +1)) -1);
-    if(node > LAST_NODE) return;
+    if(node > last_node) return;
     if(!bitmap_is_set(&bud->alloc_bits, node)) return;
     if(bud->memory_pool + buddy_node_offset(bud, node)!=blocco) return;
     bitmap_clear(&bud->alloc_bits, node);
     while(node!=1){
         uint32_t sib = buddy_sibling(node);
-        if(bitmap_is_set(&bud.alloc_bits, sib) || bitmap_is_set(&bud.split_bits, sib)){
+        if(bitmap_is_set(&bud->alloc_bits, sib) || bitmap_is_set(&bud->split_bits, sib)){
             break;
         }
         uint32_t parent = buddy_parent(node);
-        bitmap_clear(&bud.split_bits, parent);
+        bitmap_clear(&bud->split_bits, parent);
         node = parent;
     }
     return;

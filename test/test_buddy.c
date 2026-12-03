@@ -19,6 +19,98 @@ static void fresh_buddy(buddy_t *bud){
     assert(ret == 0);
 }
 
+//funzione ausiliaria check libero e intero
+static void assert_all_clear(void){
+    for(size_t i=0; i<sizeof(bufs);i++){
+        assert(bufs[i]==0);
+    }
+}
+
+static void test_buddy_free(void){
+    static buddy_t bud;
+    fresh_buddy(&bud);
+
+    //caso 1: alloc, free, alloc
+    uint8_t* p1 = buddy_alloc(&bud,100);
+    assert(p1!=NULL);
+    buddy_free(&bud, p1);
+    assert_all_clear();
+
+    uint8_t* p2 = buddy_alloc(&bud,100);
+    assert(p2 == p1);
+
+    //caso2: ricomposizione totale
+    fresh_buddy(&bud);
+
+    uint8_t* small = buddy_alloc(&bud, 100);
+    assert(small!=NULL);
+    buddy_free(&bud, small);
+
+    uint8_t* big = buddy_alloc(&bud, BUDDY_TOTAL_SIZE - BUDDY_HEADER_SIZE);
+    assert(big!=NULL);
+    assert(big== bud.memory_pool + BUDDY_HEADER_SIZE);
+    assert(bitmap_is_set(&bud.alloc_bits, 1));
+
+    buddy_free(&bud, big);
+    assert_all_clear();
+
+    //caso3: merge parziale
+    fresh_buddy(&bud);
+    const uint32_t n1 = 1u <<13; //primo nodo lv13
+    const uint32_t n2 = n1 +1; //suo fratello
+
+    for(int order=0; order<2; order++){
+        uint8_t* a = buddy_alloc(&bud,100);
+        uint8_t* b = buddy_alloc(&bud,100);
+        assert(a!=NULL && b!=NULL);
+        assert(buddy_find_free_node(&bud,13)!=0);
+        memset(a, 0x11, 100);
+        memset(b, 0x22, 100);
+
+        uint8_t* first = order ? b:a;
+        uint8_t* second = order ? a:b;
+        uint32_t first_node = order ? n2:n1;
+        uint32_t second_node = order ? n1:n2;
+
+        buddy_free(&bud, first);
+        assert(!bitmap_is_set(&bud.alloc_bits, first_node));
+        assert(bitmap_is_set(&bud.alloc_bits, second_node));
+        //padre non fuso
+        for(uint32_t a=n1; a>1; ){
+            a = buddy_parent(a);
+            assert(bitmap_is_set(&bud.split_bits,a));
+        }
+        //altro blocco intatto;
+        uint8_t val = order ? 0x11 : 0x22;
+        for(int i=0;i<100; i++) assert(second[i] == val);
+
+        buddy_free(&bud, second);
+        assert_all_clear();
+    }
+
+    //caso4: doppio free
+    fresh_buddy(&bud);
+    static uint8_t ref[sizeof(bufs)];
+
+    p1 = buddy_alloc(&bud, 100);
+    p2 = buddy_alloc(&bud, 100);
+    assert(p1!=NULL && p2!=NULL);
+
+    buddy_free(&bud,p1);
+    memcpy(ref, bufs, sizeof(bufs));
+    buddy_free(&bud,p1);
+    assert(memcmp(bufs, ref, sizeof(bufs)) == 0);
+
+    buddy_free(&bud, p2);
+    assert_all_clear();
+    
+    memcpy(ref, bufs, sizeof(bufs));
+    buddy_free(&bud, p2);
+    assert(memcmp(bufs, ref, sizeof(bufs)) == 0);
+
+    printf("test_buddy_free OK\n");
+}
+
 static void test_buddy_alloc(void){
     static buddy_t bud;
     
@@ -358,6 +450,7 @@ int main(void){
     test_buddy_level_for_size();
     test_buddy_find_free_node();
     test_buddy_split_down();
+    test_buddy_free();
     printf("Test buddy_alloc (5b) molto lento, attendere qualche secondo: . . . \n");
     test_buddy_alloc();
 
