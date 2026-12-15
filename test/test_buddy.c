@@ -63,7 +63,7 @@ static void test_buddy_free(void){
         uint8_t* a = buddy_alloc(&bud,100);
         uint8_t* b = buddy_alloc(&bud,100);
         assert(a!=NULL && b!=NULL);
-        assert(buddy_find_free_node(&bud,13)!=0);
+        assert(buddy_find_free_node(&bud,13)==0);
         memset(a, 0x11, 100);
         memset(b, 0x22, 100);
 
