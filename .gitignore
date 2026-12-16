@@ -1,3 +1,4 @@
 build/
 test_bitmap
 test_buddy
+test_allocator

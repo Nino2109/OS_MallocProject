@@ -1,6 +1,12 @@
-#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
+#include "allocator.h"
+#include "buddy.h"
 
-#define LARGE_HEADER_SIZE 
+#define LARGE_HEADER_SIZE 16
+#define BITMAP_BYTES ((1u << (BUDDY_NUM_LEVELS + 1)) / 8)
 
 static buddy_t   g_buddy;
 static uint8_t   g_bitmap_buf[2 * BITMAP_BYTES];  
@@ -8,10 +14,10 @@ static uint8_t  *g_pool          = NULL;           // pool da 1 MB (mmap)
 static size_t    g_threshold     = 0;              // pagesize / 4
 static int       g_initialized   = 0;
 
-struct large_header { size_t total_len };    
+struct large_header { size_t total_len;};    
 
 void allocator_init(void) {
-    if (!g_initialized) return;
+    if (g_initialized) return;
 
     long pagesize = sysconf(_SC_PAGESIZE);
     if (pagesize <= 0) return;
