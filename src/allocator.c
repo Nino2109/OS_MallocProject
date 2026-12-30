@@ -13,8 +13,11 @@ static uint8_t   g_bitmap_buf[2 * BITMAP_BYTES];
 static uint8_t  *g_pool          = NULL;           // pool da 1 MB (mmap)
 static size_t    g_threshold     = 0;              // pagesize / 4
 static int       g_initialized   = 0;
+struct large_header { size_t total_len;}; 
+_Static_assert(sizeof(struct large_header) <= LARGE_HEADER_SIZE, "header troppo grande");
 
-struct large_header { size_t total_len;};    
+
+   
 
 void allocator_init(void) {
     if (g_initialized) return;
